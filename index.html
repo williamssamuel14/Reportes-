@@ -90,22 +90,22 @@ async function dirDe(lat,lon){
   var r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=es&lat="+lat+"&lon="+lon);
   if(!r.ok)throw 0;
   var d=await r.json();if(d.error)throw 0;
-  return GEO_C[k]=dirTxt(d);
+  return GEO_C[k]={t:dirTxt(d),p:((d.address||{}).state||"").replace(/^Provincia de\s+/i,"")};
 }
 async function buscaDir(){
   var m=$("#dm"),c=parseC(v.coord);
   if(!c){m.className="ok err";m.textContent="Primero pon las coordenadas, por ejemplo (9.0054963, -79.5176288).";return}
   m.className="ok";m.textContent="Buscando dirección…";
-  try{var t=await dirDe(c[0],c[1]);v.dir=t;v.dirAuto=true;$("#dirt").value=t;m.textContent="Dirección sugerida ✓ Puedes editarla."}
+  try{var kk=$("#dirt").dataset.k,r=await dirDe(c[0],c[1]);v[kk]=r.t;v[kk+"Auto"]=true;$("#dirt").value=r.t;var pe=document.querySelector('[data-k="prov"]');if(pe&&r.p&&(!v.prov||v.provAuto)){v.prov=r.p;v.provAuto=true;pe.value=r.p}m.textContent="Sugerencia lista ✓ Puedes editarla."}
   catch(e){m.className="ok err";m.textContent="No se pudo obtener la dirección. Escríbela a mano."}
 }
 var FTIPO="ruido";
 function ft(){return FTIPO==="cronico"?"Se filtra cliente crónico":"Se filtran cliente por ruido"}
 var F={
- resumen:{t:"Reporte de mantenimiento",d:"Resumen diario",f:["paste","fecha","num","red","nodo","ubic","prov","gps","contr","tech","hora","causa","sol","estado","com","evid"],lbl:{num:"N° Mantenimiento",nodo:"Nodo / OLT / Sitio",ubic:"Ubicación",prov:"Provincia",com:"Comentario relevante"},
+ resumen:{t:"Reporte de mantenimiento",d:"Resumen diario",f:["paste","fecha","num","red","nodo","gps","ubic","prov","contr","tech","hora","causa","sol","estado","com","evid"],lbl:{num:"N° Mantenimiento",nodo:"Nodo / OLT / Sitio",ubic:"Ubicación",prov:"Provincia",com:"Comentario relevante"},
   b:function(){
     var P=function(t){return v.pol?polish(t||""):(t||"").trim()},L1=function(t){return P(t).replace(/\n+/g," ")};
-    return "REPORTE DE MANTENIMIENTO\nFecha: "+fmtF(v.fecha)+"\nN° Mantenimiento: "+(v.num||"")+"\nTipo de red: "+(v.red||"")+"\nNodo / OLT / Sitio: "+(v.nodo||"")+"\nUbicación: "+(v.ubic||"")+"\nProvincia: "+(v.prov||"")+"\nCoordenadas: "+(v.coord||"")+"\nContratista: "+CONTRATISTA+"\nTécnico(s): "+tt()+"\nHora llegada / Hora cierre: "+fmtH(v.h1)+" / "+fmtH(v.h2)+"\nCausa: "+L1(v.causa)+"\nSolución: "+L1(v.sol)+"\nEstado: "+(v.estado||"")+"\nComentario relevante: "+P(v.com)+"\nEvidencia (fotos): "+(v.evid||"")}},
+    return "REPORTE DE MANTENIMIENTO\nFecha: "+fmtF(v.fecha)+"\nN° Mantenimiento: "+(v.num||"")+"\nTipo de red: "+(v.red||"")+"\nNodo / OLT / Sitio: "+(v.nodo||"")+"\nUbicación: "+(v.ubic||"").replace(/\n+/g," ").trim()+"\nProvincia: "+(v.prov||"")+"\nCoordenadas: "+(v.coord||"")+"\nContratista: "+CONTRATISTA+"\nTécnico(s): "+tt()+"\nHora llegada / Hora cierre: "+fmtH(v.h1)+" / "+fmtH(v.h2)+"\nCausa: "+L1(v.causa)+"\nSolución: "+L1(v.sol)+"\nEstado: "+(v.estado||"")+"\nComentario relevante: "+P(v.com)+"\nEvidencia (fotos): "+(v.evid||"")}},
  falla:{t:"Falla / reporte",d:"Reporte de falla",f:["paste","num","nodo","gps","dir","tech","com"],lbl:{num:"Número de falla"},
   b:function(){return "Falla: "+(v.num||"")+"\nNodo: "+(v.nodo||"")+"\nCoordenadas: "+(v.coord||"")+"\nDirección: "+(v.dir||"").replace(/\n+/g," ").trim()+"\nTécnicos: "+tt()+"\n\nComentarios: "+com()}},
  calle:{t:"Filtrado de cliente · Calle",d:"Tap en poste",f:["nodo","tag","tap","poste","amp","gps","dir"],
@@ -166,6 +166,7 @@ function form(k,keep){
     else if(f==="causa"||f==="sol")h+='<label>'+(f==="causa"?"Causa":"Solución")+'</label><textarea data-k="'+f+'" style="min-height:80px">'+esc(v[f])+'</textarea>';
     else if(f==="fecha")h+='<label>Fecha</label><input type="date" data-k="fecha" value="'+esc(v.fecha)+'">';
     else if(f==="com")h+='<label>'+((d.lbl&&d.lbl.com)||"Comentario técnico")+'</label><textarea data-k="com" placeholder="Escribe lo que se hizo, como lo dirías normalmente">'+esc(v.com)+'</textarea><label class="chk"><input type="checkbox" id="pol" '+(v.pol?"checked":"")+'> Ordenar texto (mayúsculas, puntos y acentos comunes)</label>';
+    else if(f==="ubic")h+='<label>Ubicación</label><textarea data-k="ubic" id="dirt" style="min-height:70px" placeholder="Calle, corregimiento, referencia…">'+esc(v.ubic)+'</textarea><button class="btn g sm" id="dirbtn">📍 Ubicación desde las coordenadas</button><div class="ok" id="dm"></div><p class="s" style="margin:4px 0 0;font-size:12px">Sugerencia con datos de © OpenStreetMap. Revísala y corrígela si hace falta.</p>';
     else if(f==="dir")h+='<label>Dirección</label><textarea data-k="dir" id="dirt" style="min-height:70px" placeholder="Calle, corregimiento, referencia…">'+esc(v.dir)+'</textarea><button class="btn g sm" id="dirbtn">📍 Dirección desde las coordenadas</button><div class="ok" id="dm"></div><p class="s" style="margin:4px 0 0;font-size:12px">Sugerencia con datos de © OpenStreetMap. Revísala y corrígela si hace falta.</p>';
     else if(f==="gps")h+='<label>Coordenadas</label><input data-k="coord" value="'+esc(v.coord)+'" placeholder="(9.0054963, -79.5176288)"><button class="btn g sm" id="gps">📍 Usar mi ubicación actual</button><div class="ok" id="gm"></div>';
     else h+='<label>'+((d.lbl&&d.lbl[f])||L[f])+'</label><input data-k="'+f+'" value="'+esc(v[f])+'">';
@@ -173,7 +174,7 @@ function form(k,keep){
   h+='<button class="btn" id="go">Generar reporte</button>';
   $("#app").innerHTML=h;
   $("#bk").onclick=(k==="calle"||k==="edificio")?filtroView:home;
-  document.querySelectorAll("[data-k]").forEach(function(e){e.oninput=function(){v[e.dataset.k]=e.value;if(e.dataset.k==="dir")v.dirAuto=false}});
+  document.querySelectorAll("[data-k]").forEach(function(e){e.oninput=function(){v[e.dataset.k]=e.value;if(e.dataset.k==="dir"||e.dataset.k==="ubic"||e.dataset.k==="prov")v[e.dataset.k+"Auto"]=false}});
   document.querySelectorAll("select[data-t]").forEach(function(e){e.onchange=function(){v[e.dataset.t]=e.value}});
   if($("#addt"))$("#addt").onclick=function(){v.n=(v.n||0)+1;form(cur,true)};
   document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){var i=+b.dataset.rm,n=v.n||0;for(var j=i;j<n-1;j++)v["x"+j]=v["x"+(j+1)];delete v["x"+(n-1)];v.n=n-1;form(cur,true)}});
@@ -190,7 +191,7 @@ function form(k,keep){
     if(!navigator.geolocation){g.textContent="Tu navegador no permite ubicación.";return}
     navigator.geolocation.getCurrentPosition(function(p){
       v.coord="("+p.coords.latitude.toFixed(7)+", "+p.coords.longitude.toFixed(7)+")";
-      document.querySelector('[data-k="coord"]').value=v.coord;g.textContent="Ubicación agregada";if($("#dirbtn")&&(!v.dir||v.dirAuto))buscaDir();
+      document.querySelector('[data-k="coord"]').value=v.coord;g.textContent="Ubicación agregada";if($("#dirbtn")){var kk=$("#dirt").dataset.k;if(!v[kk]||v[kk+"Auto"])buscaDir()}
     },function(){g.textContent="No se pudo obtener. Activa el permiso de ubicación o escríbela."},{enableHighAccuracy:true,timeout:15000});
   };
   $("#go").onclick=result;
